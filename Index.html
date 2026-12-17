@@ -1,0 +1,1119 @@
+<!DOCTYPE html "-//W3C//DTD XHTML 1.0 Strict//DE" 
+	"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+	<html xmlns="http://www.w3.org/1999/xhtml" lang="de">
+	<title>Labyrinth</title>
+	<meta charset="utf-8" />
+	<meta name="© Copyright 2021" content="sfs-witikon.ch by SKI Sir Kurtchen Informatics" />
+	<meta name="Autor" content="Jörg Zurkirchen" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<script type="text/javascript">
+	/** /
+	window.onerror = function(msg, url, line){
+		alert("msg:" + msg);
+		alert("url:" + url);
+		alert("line:" + line);
+	};
+	/**/
+	
+	document.onkeydown = function(e){
+		switch(e.keyCode){
+			case 37: move(-1);	  break;	/* left arrow */
+			case 38: move(-1000); break;	/* up arrow */
+			case 39: move(1);	  break;	/* right arrow */
+			case 40: move(1000);  break;	/* down arrow */
+			case 84: test_msg();  break;	/* T */
+			case 81: listqqq();	  break;	/* Q */
+			case 46: backstep();	  break;	/* delete */
+			case  8: backstep();	  break;	/* backspace */
+			default: break;
+		}
+	};
+	
+	var t, qs, qw2, qh2, qs2, qw, qh, qw1, qh1, i, j, k, m, n, start, stop, finish;
+	var i1, i2, i3, j1, j2, j3, k1, k2, k3, n1, n2, n3, m1, m2, m3;
+	var a1, a2, a3, a10 = [], a20 = [], tcorner;
+	var U = -Infinity;	/* used in comparisons (was -1000 before) */
+	var wa, wc;			/* table border width, cell width */
+	var tw, th; 		/* table width, height */
+	var qs = 10;
+	var connected, tt0;
+	var c_zero;
+	var cmax, cmin, testlimit;
+	var singleplus, snail;
+	var test;
+	test = false;
+	connected = singleplus = snail = false;
+	testlimit = 100;
+	start = 1003;
+	var c = []; /* cell number; 0 = unassigned; -Infinity = outside; >0 = snake1 (start); <0 = snake2 (end) */
+	/*     1    2    3    4    5 		top border (unnused)
+		1001 1002 1003 1004 1005		inside (first row)
+		2001 2002 2003 2004 ...
+		...
+		
+	    top left 3x3 = mouse; 
+		bottom right 3x3 = cheese */
+		
+	var b = [], a = []; /* bottom & right borders: 0 = black, 1 = white, 2 = yellow */
+	var sn1 = [], sn2 = [], sn3 = [];	/* snakes from mouse, from cheese, from any; [0] = count, [*] = cell # */
+	var sol = [], user = [];			/* solution array, user array */
+	var odir, ndir; /* old direction, new direction ("N", "E", "S", "W", "" if undefined) */
+	var t_table;
+	var bc = []; /* background color */
+	bc[0] = 'background-color: #0000CC;'; /* blue */
+	bc[1] = 'background-color: #FFFFFF;'; /* white */
+	bc[2] = 'background-color: #FFFF00;'; /* yellow */
+	/*bc[undefined] = 'background-color: #888888;'; /* grey */
+	var grey = 'background-color: #888888;'; /* grey */
+	
+	qw2  = window.innerWidth - 170;
+	qh2  = window.innerHeight - 20;
+	qs   = Math.floor(Math.min(qw2/100, qh2/70));
+	qw1  = 100 * qs;
+	qh1  =  70 * qs;
+	t    = "\nqs=" + qs + " (" + (10*qs) + " x " + (7*qs) + ")"; 
+	console.log(t);
+	qw   = 30; qh = 21; start = 2004; stop = 20027;	
+	</script>
+	<style>
+	.q {
+		border: 		 0px solid #0000FF; 
+		border-collapse: collapse;
+		padding:		 0;
+		text-align: 	 center;
+		font-family: 	 Helvetica, Century Gothic, Arial, sans-serif;
+		font-weight:	 bold;
+		}
+	</style>
+	</head>
+<body>
+<table style="border:0px solid #000000; border-collapse:collapse; text-align:center; 
+			  vertical-align:top; margin:0; padding:0;">
+	<tr style="border:0px solid #000000; border-collapse:collapse; text-align:center; margin:0; padding:0;">
+	<td id="td1" style="text-align:center; vertical-align:top; margin:0.5em 0 0 0; padding:0;" width="160px">
+	<h3 style="color:#0000FF; margin:0 0 0 0em;">Labyrinth</h3>
+	<p style="text-align:center; margin: 0 0 0 0.1em;"><i>Wie findet das Mäuschen<br />den Weg zum Käse?</i></p>
+	<p style="text-align:center; margin:0.5em 0 0 0;">
+		<label>Breite × Höhe:
+			<div style="border: 1px;">
+				<select id="qq" name="qq" style="border: 0;" width="5" onchange="setsize(this.value)">
+				20&times;14
+				</select>
+			</div>
+		</label>
+	</p>
+	<p style="font-size:11pt; text-align:center; vertical-align:top; color:#0000FF; margin-top:0;">
+	<div id="solution" style="margin: 0.5em;"><input type="submit" value="weitere Formate" onmousedown="listqqq()" 
+			 style="color:#FFFFFF background-color:#0000FF;" /></div></p>
+	<p style="font-size:11pt; text-align:center; vertical-align:top; color:#0000FF;">
+	<input type="submit" value="Neues Labyrinth" onmousedown="init_c()" style="color:#FFFFFF; background-color:#0000FF;" /></p>
+	<label style="font-size:11pt;">Weg:</label>
+		<table style="border:0px solid #000000; border-collapse:collapse; text-align:center; 
+			  vertical-align:center; margin-left:18px; padding:0;">
+		<tr>
+		<td></td>
+		<td><input type="submit" value="&#x2BC5" onmousedown="move(-1000)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>
+		<td></td>
+		</tr>
+		<tr>
+		<td><input type="submit" value="&#x2BC7" onmousedown="move(-1)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>		
+		<td></td>
+		<td><input type="submit" value="&#x2BC8" onmousedown="move(1)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>
+		</tr>
+		<tr>
+		<td></td>
+		<td><input type="submit" value="&#x2BC6" onmousedown="move(1000)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>
+		<td></td>
+		</tr>
+		</table>
+	<p style="margin:0 0 0.75em 0; font-size:10pt;">oder mit Pfeiltasten</p>
+	<p style="margin:0; font-size:10pt;"><div id="backstep" style="margin: 0;"><input type="submit" value="zurück" onclick="backstep()" 
+			 style="color:#000000; background-color:#CCCCCC; margin:0;" /></div></p>
+	<p style="margin:0; font-size:10pt;">oder Delete oder Backspace</p>
+	<p style="margin:0;"><div id="display" style="margin: 0.5em;">
+		<div><input type="submit" value="ganzen Weg löschen" onclick="display_table()" 
+			 style="color:#FFFFFF background-color:#0000FF;" /></div>
+		<div id="hint" style="margin: 0.5em;"><input type="submit" value="Tipp" onclick="hint()" 
+			 style="color:#FFFFFF background-color:#0000FF;" /></div>
+		<div id="solution" style="margin: 0.5em 0 0 0; padding:0;"><input type="submit" value="Lösung" onclick="show_solution()" 
+			 style="color:#FFFFFF background-color:#0000FF; margin:0;" /></div>
+	</p>
+	<p style="margin:0; font-size:11pt;">Timer:
+			<div id="timer" 
+				style="text-align:center; background-color:#00aaff; color:#ffffff; width:75px;
+					height:20px; font-weight:bold; font-size:100%; outline-style:outset; 
+					outline-color:#cc33ff #99ccff; border-width:1mm; align:center; margin:0 0 0 30px; padding:0;" 
+				title="Timer hh:mm:ss">
+			00:00:00
+			</div>
+			<br />
+			<div style="text-align:center; font-size:100%; width:7em; margin:0em 0 0 1em; color:#0000ff;"><a href="https://www.sfs-witikon.ch/gehirntraining" title="sfs-witikon.ch/gehirntraining"><strong>weitere Spiele</strong></a></div>
+	</p>		
+	<p id="result" style="margin:0;">&nbsp;</p>
+	</td>
+	<td id="td2" style="text-align:center; vertical-align:top; margin:0; padding:0; width:100%;">.
+	</td>
+	</tr>
+</table>
+<script type="text/javascript">
+	
+	function restart_timer(){
+			var tt1;
+			
+			tt0 = new Date();
+			tt0 = Number(tt0.getTime());
+			tt1 = "00:00:00";
+			document.getElementById("timer").innerHTML = tt1;
+		}
+
+	function test_msg(){
+		var t;
+		test = !test;
+		t = "Test=" + test;
+		document.getElementById("result").innerHTML = t;
+	}
+	
+	function update_timer(){
+			var t1, t2, t3, t4, t5, t6, t12, t34, t56, tt1, tt2;
+			/*var t = "update_timer();"; console.log(t);*/
+			
+			document.getElementById("result").innerHTML = "";
+			
+			tt2 = new Date();
+			tt2 = (tt2.getTime() - tt0)/1000; 
+			tt2 = Math.floor(tt2 + 0.5);
+			t12 = Math.floor(tt2/3600);
+			t34 = Math.floor(tt2/60) % 60;
+			t56 = tt2 % 60;
+			
+			t1 = Math.floor(t12/10); t2 = t12 % 10;
+			t3 = Math.floor(t34/10); t4 = t34 % 10;
+			t5 = Math.floor(t56/10); t6 = t56 % 10;
+			tt1 = "&thinsp;" + t1 + t2 + ":" + t3 + t4 + ":" + t5 + t6 + "&thinsp;";
+			document.getElementById("timer").innerHTML = tt1;
+		}
+		
+	function design_table(){
+		var i, j, k, wca;
+		/* background-colors: bc[0]=blue, bc[1]=white, bc[2]=yellow */
+		qw2  = window.innerWidth - 170;
+		qh2  = window.innerHeight - 30;
+		wca  = Math.min(Math.floor(qw2/qw), Math.floor(qh2/qh));	/* 1 cell + 1 border width */
+		wa	 = Math.min(Math.max(Math.floor(wca/4),1),10);			/* border width = 1...10px */
+		wc	 = Math.min(Math.max(wca-wa,3),30);						/* cell width = 3...30px */
+		console.log("design_table: " + qw + "x" + qh + ", wca=" + wca + ", wc=" + wc + ", wa=" + wa);
+		
+		user[0] = 0;
+		/* check */
+		tw = qw * wc + (qw+1) * wa;	/* table width in px */
+		th = qh * wc + (qh+1) * wa;	/* table height in px */
+		tcorner = '<td style="width:' + wa + 'px; ' + bc[0] + '"/>';
+		
+		t = "design_table: check sizes: qw2=" + qw2 + ", qs=" + qs + ", table width=" + tw +
+			", qh2=" + qh2 + ", table height=" + th + ", wc=" + wc + ", wa=" + wa + ", qw=" + qw + ", qh=" + qh;
+		
+			/* top table border */ /*  + 'px; height:' + th */
+		t_table  = '<table class="q" style="width:' + tw + 'px; height:' + th + 'px;">' +
+				   '<tr class="q" style="height:' + wa + 'px;">' +
+				   '<td colspan="' + (2*qw+1) + '" style="width:' + tw + 'px; height:' + wa + 'px; ' + bc[0] + '" /></tr>';
+				   
+			/* top left 3x3 mouse cell */
+		t_table += '<tr class="q" style="height:' + wc + 'px;">' +
+				   '<td rowspan="5" style="width:' + wa + 'px; ' + bc[0] + '" />' +
+				   '<td colspan="5" rowspan="5" style="width:' + (3*wc + 2*wa) + 'px; ' + bc[1] + '">' +
+				   '<img src="images/Maus.jpg" alt="M&uuml;sli" width=' + (3*wc + wa) + 'px;"/>' +
+				   '</td>' + tcorner;
+			
+			/* row 1 */
+		for(i=1004; i<=1000+qw; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[c[i]] + '" id="c' + i + '" />' +
+					   '<td style="width:' + wa + 'px; ' + bc[a[i]] + '" id="a' + i + '" />';
+		}
+			t_table += '</tr><tr class="q" style="height:' + wa + 'px;">' + tcorner;
+		for(i=1004; i<=1000+qw; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[b[i]] + '" id="b' + i + '" />' + tcorner;
+		}
+			
+			/* row 2 */
+			t_table += '</tr><tr class="q" style="height:' + wc + 'px;">' +
+					   '<td style="width:' + wa + 'px; ' + bc[1] + '" />';
+		for(i=2004; i<=2000+qw; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[c[i]] + '" id="c' + i + '" />' +
+					   '<td style="width:' + wa + 'px; ' + bc[a[i]] + '" id="a' + i + '" />';
+		}
+			t_table += '</tr><tr class="q" style="height:' + wa + 'px;">' + tcorner;
+		for(i=2004; i<=2000+qw; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[b[i]] + '" id="b' + i + '" />' + tcorner;
+		}
+			
+			/* row 3 */
+			t_table += '</tr><tr class="q" style="height:' + wc + 'px;">' +
+					   '<td style="width:' + wa + 'px; ' + bc[0] + '" />';
+		for(i=3004; i<=3000+qw; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[c[i]] + '" id="c' + i + '" />' +
+					   '<td style="width:' + wa + 'px; ' + bc[a[i]] + '" id="a' + i + '" />';
+		}
+			t_table += '</tr><tr class="q" style="height:' + wa + 'px;">' + 
+					   '<td colspan="7" style="width:' + (3*wc + 4*wa) + 'px; height:' + wa + 'px; ' + bc[0] + '" />';
+		for(i=3004; i<=3000+qw; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[b[i]] + '" id="b' + i + '" />' + tcorner;
+		}
+		
+			/* rows 4 and up */
+		for(j=4001; j<1000*(qh-2); j+=1000){
+				t_table += '</tr><tr class="q" style="height:' + wc + 'px;">' +
+						   '<td style="width:' + wa + 'px; ' + bc[0] + '" />';
+			for(i=j; i<j+qw; i++){
+				t_table += '<td style="width:' + wc + 'px; ' + bc[c[i]] + '" id="c' + i + '" />' +
+						   '<td style="width:' + wa + 'px; ' + bc[a[i]] + '" id="a' + i + '" />';
+			}
+				t_table += '</tr><tr class="q" style="height:' + wa + 'px;">' + tcorner;
+			for(i=j; i<j+qw; i++){
+				t_table += '<td style="width:' + wc + 'px; ' + bc[b[i]] + '" id="b' + i + '" />' + tcorner;
+			}
+		}
+		
+			/* last but 2 row */
+			t_table += '</tr><tr class="q" style="height:' + wc + 'px;">' +
+					   '<td style="width:' + wa + 'px; ' + bc[0] + '" />';
+		for(i=1000*(qh-2)+1; i<=1000*(qh-2)+qw-3; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[c[i]] + '" id="c' + i + '" />' +
+					   '<td style="width:' + wa + 'px; ' + bc[a[i]] + '" id="a' + i + '" />';
+		}
+			/* bottom down 3x3 cell (cheese) */
+			t_table += '<td colspan="5" rowspan="5" style="width:' + (3*wc + 2*wa) + 'px; height:' + (3*wc + 2*wa) + 'px; ' +
+						bc[1] + '">' +
+						'<img src="images/Kaese.jpg" alt="K&auml;se" width=' + (3*wc) + 'px;"/>' +
+				       '</td><td rowspan="5" style="width:' + wa + 'px; height:' + (3*wc + 2*wa) + 'px; ' + bc[0] + '" />' +
+					   '</tr><tr class="q" style="height:' + wa + 'px;">' + tcorner;
+		for(i=1000*(qh-2)+1; i<=1000*(qh-2)+qw-3; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[b[i]] + '" id="b' + i + '" />' + tcorner;
+		}
+			
+			/* last but one row */
+			t_table += '</tr><tr class="q" style="height:' + wc + 'px;">' +
+					   '<td style="width:' + wa + 'px; ' + bc[0] + '" />';
+		for(i=1000*(qh-1)+1; i<=1000*(qh-1)+qw-3; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[c[i]] + '" id="c' + i + '" />' +
+					   '<td style="width:' + wa + 'px; ' + bc[a[i]] + '" id="a' + i + '" />';
+		}
+			t_table += '</tr><tr class="q" style="height:' + wa + 'px;">' + tcorner;
+		for(i=1000*(qh-1)+1; i<=1000*(qh-1)+qw-3; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[b[i]] + '" id="b' + i + '" />' + tcorner;
+		}
+			/*t_table += '</tr><tr class="q" style="height:' + wa + 'px;">' + tcorner;*/
+		
+			/* last row */
+			t_table += '</tr><tr class="q" style="height:' + wc + 'px;">' +
+					   '<td style="width:' + wa + 'px; ' + bc[0] + '" />';
+		for(i=1000*qh+1; i<=1000*qh+qw-3; i++){
+			t_table += '<td style="width:' + wc + 'px; ' + bc[c[i]] + '" id="c' + i + '" />' +
+					   '<td style="width:' + wa + 'px; ' + bc[a[i]] + '" id="a' + i + '" />';
+		}
+			t_table += '</tr><tr class="q" style="height:' + wa + 'px;">';
+			
+			t_table += '<td colspan="' + (2*qw+1) + '" style="width:' + tw + 'px; height:' + wa + 'px; ' + bc[0] + '" />';
+			
+			/* finish table */
+		t_table += '</tr></table>';
+		
+		console.log(t_table);
+	}
+	
+	function display_table(){
+		var tt1;
+		document.getElementById("td2").innerHTML = t_table;
+		user[0] = 0;
+		restart_timer();
+	}
+	
+	function print(){
+		var i, j, k, t;
+		t = "";
+		for(i=0; i<qw; i++){
+			t += ".-----";
+		}
+		console.log(t + ".");
+		
+		for(j=1000; j<=1000*qh; j+=1000){
+			t = "|";
+			for(i=1; i<=qw; i++){
+				k = "x     " + c[j+i];
+				t += k.slice(-5);
+				if(a[j+i]==0) t += "|";
+				else t += " ";
+			}
+			console.log(t);
+			t = "";
+			for(i=1; i<=qw; i++){
+				if(b[j+i]==0) t += ".-----";
+				else t += ".     ";
+			}
+			console.log(t + ".");
+		}
+	}
+	
+	function snake(start,trace,up,diff){
+		var i, j, k, m, n, u, t, t1, stop, trace, up, diff, c_len;
+		
+		c_len = 0;
+		t1 = "snake(" + start + ",trace," + up + "," + diff + ")";
+		if(diff>0)		t1 += ", cmax=" + cmax;
+		else if(diff<0) t1 += ", cmin=" + cmin;
+				
+		if(start == undefined){
+			t += " Error";
+			console.log(t);
+			/*throw new Error();*/
+			alert(t);
+			return;
+		}
+		
+		while(true){
+			u = "";
+			switch(odir){
+				case "N":
+					if(c[start-1000] == 0) u += "NNN";
+					if(c[start-1]    == 0) u += "W";
+					if(c[start+1]    == 0) u += "E";
+					break;
+				case "S":
+					if(c[start+1000] == 0) u += "SSS";
+					if(c[start-1]    == 0) u += "W";
+					if(c[start+1]    == 0) u += "E";
+					break;
+				case "W":
+					if(c[start-1]    == 0) u += "WWW";
+					if(c[start-1000] == 0) u += "N";
+					if(c[start+1000] == 0) u += "S";					
+					break;
+				case "E":
+					if(c[start+1]    == 0) u += "EEE";
+					if(c[start-1000] == 0) u += "N";
+					if(c[start+1000] == 0) u += "S";	
+					break;
+				default:
+					if(c[start-1000] == 0) u += "N";
+					if(c[start+1000] == 0) u += "S";
+					if(c[start-1]    == 0) u += "W";
+					if(c[start+1]    == 0) u += "E";
+			}
+			
+			if(u=="" && diff != 0) return (c_len>0);	/* cul-de-sac */
+			
+			c_zero--; c_len++;
+			n = u.length;
+			odir = u.substr(Math.floor(Math.random()*n),1);
+			
+			switch(odir){
+				case "N": start	  -= 1000; b[start]  = 1;    break;
+				case "S": b[start] = 1;    start    += 1000; break;
+				case "W": --start;		   a[start]  = 1;    break;
+				case "E": a[start] = 1;    ++start;
+			}
+		
+			trace[++trace[0]] = start;
+			if(diff>0)		{c[start] = cmax; cmax += diff;}  
+			else if(diff<0)	{c[start] = cmin; cmin += diff;}
+		
+			/*alert("snake start=" + start + ", c_len=" + c_len + ", c_zero=" + c_zero);*/
+			
+			if(start == finish) break;
+		}
+		
+		t1 += ", trace (" + trace[0] + ")";
+		if(trace[0]>0)   t1 += " " + trace[1] + "..." + trace[trace[0]];
+		 t1 += ", c_zero=" + c_zero + ", connected=" + connected;
+		console.log(t1);
+		return (c_len>0);
+	}
+	
+	function snakex(start,trace,up,diff){
+		var i, j, k, m, n, u, t, start0, stop, up0, i1, j1, k1;
+		
+		up0 = up; start0 = start;
+		trace[0] = 0;
+		
+		while(true){
+			trace[++trace[0]] = start;
+			c[start] = up;
+			u = "";
+			switch(odir){
+				case "N":
+					if(c[start-1000] == 0) u += "NNN";
+					if(c[start-1]    == 0) u += "W";
+					if(c[start+1]    == 0) u += "E";
+					break;
+				case "S":
+					if(c[start+1000] == 0) u += "SSS";
+					if(c[start-1]    == 0) u += "W";
+					if(c[start+1]    == 0) u += "E";
+					break;
+				case "W":
+					if(c[start-1]    == 0) u += "WWW";
+					if(c[start-1000] == 0) u += "N";
+					if(c[start+1000] == 0) u += "S";					
+					break;
+				case "E":
+					if(c[start+1]    == 0) u += "EEE";
+					if(c[start-1000] == 0) u += "N";
+					if(c[start+1000] == 0) u += "S";	
+					break;
+				default:
+					if(c[start-1000] == 0) u += "N";
+					if(c[start+1000] == 0) u += "S";
+					if(c[start-1]    == 0) u += "W";
+					if(c[start+1]    == 0) u += "E";
+			}
+			if(u=="") break;	/* cul-de-sac */
+			
+			n = u.length;
+			odir = u.substr(Math.floor(Math.random()*n),1);
+			
+			switch(odir){
+				case "N": start -= 1000; b[start] = 1;  break;
+				case "S": b[start] = 1;  start += 1000; break;
+				case "W": --start; 		 a[start] = 1;  break;
+				case "E": a[start] = 1;  ++start;
+			}
+			up += diff;
+		}
+		
+		/* connect exactly one cell of this snake (from the end) to an already used '+' or '-'cell, but not its own */
+		snail = true; j1 = 0; j2 = 0;
+		for(i1=trace[0]; i1>0; i1--){
+			j1 = trace[i1];
+			if((trace.indexOf(j1-1000)<1 || trace.indexOf(j1-1000)>trace[0]) && c[j1-1000]!=U && c[j1-1000]!=0){
+				j2 = j1-1000; b[j2] = 1; snail = false; break;			   }
+			if((trace.indexOf(j1+1000)<1 || trace.indexOf(j1+1000)>trace[0]) && c[j1+1000]!=U && c[j1+1000]!=0){
+				j2 = j1+1000; b[j1]	= 1; snail = false; break;			   }
+			if((trace.indexOf(j1-1)<1 	 || trace.indexOf(j1-1)>trace[0])    && c[j1-1]   !=U && c[j1-1]	  !=0){
+				j2 = j1-1; a[j2] = 1; 	 snail = false; break;			   }
+			if((trace.indexOf(j1+1)<1 	 || trace.indexOf(j1+1)>trace[0])    && c[j1+1]   !=U && c[j1+1]	  !=0){
+				j2 = j1+1; a[j1] = 1; 	 snail = false; break;			   }
+		}
+		
+		t = "snakex(" + start0 + ",trace," + up0 + "..." + up + "," + diff + "):";
+		 for(i=1; i<=trace[0]; i++) t += " " + trace[i] + "(" + c[trace[i]] + ")";
+		 t += ", snail=" + snail;
+		 if(j1!=0 && j2!=0) t += ", connected " + j1 + " to " + j2;
+		console.log(t);
+		testlimit--;
+		
+		if(diff<0) cmin = up - 1;
+		else if(diff>0) cmax = up + 1;
+	}
+	
+	function solution_line(u1,u2){
+		var i, i1, i2, i3, j, j1, j2, m, t;
+		var sn0 = [];
+		
+		/* part 1 */
+		j1 = i1 = Number(u1); j2 = i2 = Number(u2);
+		
+		t = "solution_line(" + i1 + "," + i2 + "); c[" + i1 + "]=" + c[i1] + ", c[" + i2 + "]=" + c[i2]; console.log(t);
+		
+		if(i1<0 || i2<0){alert("solution_line(u1,u2) at least one<0: i1=" + i1 + ", i2=" + i2); return;}
+		if(c[i1]==U || c[i2]==U){alert("solution_line(u1,u2) at least one==U"); return;}
+		else if(c[i1]<0 && c[i2]>0){j2 = i1; j1 = i2; i1 = j1; i2 = j2;} /* swap i1, i2 */
+		else if(c[i1]>0 && c[i2]>0){alert("solution_line(u1,u2) both >0"); return;}
+		else if(c[i1]<0 && c[i2]<0){alert("solution_line(u1,u2) both <0"); return;}
+		
+		sn0[0] = 1; sn0[1] = i1;
+		m = c[i1];
+		
+		while(m>2){
+			i3 = i1 - 1000;
+			if(c[i3]>0 && c[i3]<m && b[i3]==1) {sn0[++sn0[0]] = i3; m = c[i3]; i1 = i3;} else{
+				i3 = i1 + 1000;
+				if(c[i3]>0 && c[i3]<m && b[i1]==1) {sn0[++sn0[0]] = i3; m = c[i3]; i1 = i3;} else{
+					i3 = i1 - 1;
+					if(c[i3]>0 && c[i3]<m && a[i3]==1) {sn0[++sn0[0]] = i3; m = c[i3]; i1 = i3;} else{
+						i3 = i1 + 1;
+						if(c[i3]>0 && c[i3]<m && a[i1]==1) {sn0[++sn0[0]] = i3; m = c[i3]; i1 = i3;} 
+						else{
+							t = "solution_line(" + j1 + "," + j2 + "): Programmfehler bei sn0[ ] / part 1.";
+							t += " i1=" + i1 + ", i3=" + i3;
+							alert(t); console.log(t); break;
+						}
+					}
+				}
+			}
+		}
+		
+		/* sn0[*] rückwärts auf sol[*] kopieren */
+		sol[0] = sn0[0];
+		j = 0;
+		
+		for(i=sn0[0]; i>0; i--) sol[++j] = sn0[i];
+		
+		if(test){
+			t = "sol part 1:";
+			 for(i=1; i<=sol[0]; i++) t += " " + sol[i];
+			console.log(t);
+		}
+		
+		/* sol[] erweitern bis finish */
+		sol[++sol[0]] = i2;
+		m = c[i2];
+		while(m<-2){
+			i3 = i2 - 1000;
+			if(c[i3]!=U && c[i3]<0 && c[i3]>m && b[i3]==1) {sol[++sol[0]] = i3; m = c[i3]; i2 = i3;} else{
+				i3 = i2 + 1000;
+				if(c[i3]!=U && c[i3]<0 && c[i3]>m && b[i2]==1) {sol[++sol[0]] = i3; m = c[i3]; i2 = i3;} else{
+					i3 = i2 - 1;
+					if(c[i3]!=U && c[i3]<0 && c[i3]>m && a[i3]==1) {sol[++sol[0]] = i3; m = c[i3]; i2 = i3;} else{
+						i3 = i2 + 1;
+						if(c[i3]!=U && c[i3]<0 && c[i3]>m && a[i2]==1) {sol[++sol[0]] = i3; m = c[i3]; i2 = i3;} 
+						else{
+							t = "solution_line(" + j1 + "," + j2 + "): Programmfehler bei sol[ ] / part 2" +
+								 ": c[" + i2 + "]=" + c[i2] + ", m=" + m;
+							console.log(t);
+							alert(t);/**/ return;
+						}
+					}
+				}
+			}
+		}
+		
+		if(sol[sol[0]]!=finish) sol[++sol[0]] = finish;
+		
+		t = "solution_line(" + j1 + "," + j2 + ") {1+2}=";
+		 for(i=1; i<=sol[0]; i++) t += " " + sol[i];
+		console.log(t);
+		if(test) alert(t);
+	}
+	
+	function move(r){
+		var r; /* r: up; -1000; right; 1: down; 1000: left: -1 */
+		var i, j, j1, j2, t;
+		/*t = "move(" + r + "); from user[" + user[0] + "]=" + user[user[0]]; console.log(t);*/
+		update_timer();
+		
+		if(user[0]==0) {j1 = 2003; j2 = 2004; restart_timer();}
+		else{
+			j1 = user[user[0]];
+			j2 = j1 + r;
+			if(j2==user[user[0]-1]){
+				backstep();
+				return;
+			}
+			
+			switch(r){
+				case -1000:	if(b[j2]==0) return; j = 'b' + j2; break;
+				case 1000:	if(b[j1]==0) return; j = 'b' + j1; break;
+				case -1:	if(a[j2]==0) return; j = 'a' + j2; break;
+				case 1:		if(a[j1]==0) return; j = 'a' + j1; 
+			}
+			document.getElementById(j).style.backgroundColor = "#FFFF00";
+		}
+		
+		user[++user[0]] = j2;
+		if(j2 != (1000*qh - 1002)){
+			j = 'c' + j2;
+			document.getElementById(j).style.backgroundColor = "#FFFF00";
+		}
+	}
+	
+	function backstep(){
+		var i, j, j1, j2, r;
+		if(user[0] == 0) return;
+		j1 = user[user[0]];
+		if(user[0]>1){
+			j2 = user[user[0]-1];
+			r  = j2 - j1;
+			switch(r){
+				case -1000:	if(b[j2] == 0) return; j = 'b' + j2; break;
+				case 1000:	if(b[j1] == 0) return; j = 'b' + j1; break;
+				case -1:	if(a[j2] == 0) return; j = 'a' + j2; break;
+				case 1:		if(a[j1] == 0) return; j = 'a' + j1;
+			}
+			document.getElementById(j).style.backgroundColor = "#FFFFFF";
+		}
+		user[0] = Math.max(0,user[0]-1);
+		j = 'c' + j1;
+		document.getElementById(j).style.backgroundColor = "#FFFFFF";
+	}
+	
+	/**********************************************************************************/
+	function init_c(){
+		var i, j, k, m, i1, i2, i3, j1, j2, j3, k1, k2, k3, k4, 
+			p, p1, p2, p3, q, w, h, t, m1, m2, start;
+		connected = false;
+		user[0] = 0;
+		c_zero = qw * qh - 19;	/* number of not already used cells */
+		console.log("c_init: Neues Labyrinth " + qw + "x" + qh);
+		
+		k = 1000 * (qh + 1);
+		for(i=0; i<=qw+1; i++){
+			c[i] = c[i+k] = -Infinity;	/* top & bottom outside cells */
+			b[i] = 0;					/* top border */
+		}
+		for(i=4000; i<=1000*qh; i+=1000){
+			a[i] = 0;				/* left border */
+		}
+		for(i=1000; i<k; i+=1000){ 
+			c[i] = c[i+1+qw] = -Infinity;	/* left & right outside cells */
+			for(j=1; j<=qw; j++){
+				m = i+j;
+				c[m] = 			 /* inner cells: 0 = unnused; >0 = start snake, <0 = end snake */
+				a[m] = b[m] = 0; /* right & bottom cell borders: 0 = black; 1 = white; 2 = yellow */
+			}
+		}
+		
+		/* blocking top left 3x3 for mouse = outside! */
+		c[1001] = c[1002] = c[1003] = 
+		c[2001] = c[2002] = 
+		c[3001] = c[3002] = c[3003] = U;
+		c[2003] = 1; /* mouse */
+		a[2003] = 1;
+		/* blocking bottom right 3x3 for cheese = outside! */
+		i = 1000*qh + qw;
+		finish = i - 1003; /* finish cell just before (West of) cheese */
+		c[i] 	  = c[i-1]	  = c[i-2]	  = 
+		c[i-1000] = c[i-1001] =  
+		c[i-2000] = c[i-2001] = c[i-2002] = U;
+		c[i-1002] = -1;
+		a[i-1003] = 1; /* cheese */
+		connected = false;
+		
+		if(finish==undefined) {t = "c_init:  finish=" + finish; console.log(t); return;}
+		
+		/* create labyrinth */
+		sn1[0] = sn2[0] = sn3[0] = sol[0] = user[0] = 0; /* reset lengths */
+		odir = ""; /* 'old' direction */
+		cmax = 2;	/* remember max c value */
+		cmin = -2;	/* remember min c value */
+		
+		/* solution part 1 */
+		snake(2003, sol, 1, 1);
+		/*console.log("sol( " + sol[0] + "): " + sol[1] + "..." + sol[sol[0]]);*/
+		
+		t = "c_init: sol 1 =";
+		/* connected to the cell left of cheese? */
+		for(i=1; i<=sol[0]; i++){
+			t += " " + sol[i];
+			if(sol[i] == finish){
+				sol[0] = i;
+				a[finish] = 1;
+				t += " (" + sol[0] + ")";
+				console.log(t);
+				connected = true;
+				break;
+			}
+		}
+		
+		console.log(t);
+		
+		if(test){
+			design_table(); display_table(); 
+			alert("init_c: sol 1 (" + sol[0] + "): " + sol[1] + "-" + sol[sol[0]] + "\n connected=" + connected);
+		}
+		
+		if(!connected){
+			odir = ""; /* old direction */
+			c[finish+1] = -1; c[finish] = -2; a[finish] = 1;
+			snake(finish, sn2, -2, -1);
+			
+			t = "init_c: sn2(" + sn2[0] + "): " + sn2[1] + "..." + sn2[sn2[0]] + ", connected=" + connected;
+			console.log(t);
+			
+			if(test){design_table(); display_table(); alert(t);}
+			
+			/* connect snake sol & snake sn2 with max total path length */
+			k = p1 = p2 = p3 = p = 0; 
+			for(q=sn2[0]; q>0; q--){
+				j = sn2[q];
+				p = Math.max(c[j-1], c[j+1], c[j-1000], c[j+1000]);
+					/* p>0 indicates a cell on sn1! */
+				if(p>0 && p-c[j]>k){
+					k  = p - c[j];
+					p2 = j;	/* p2 is on sn2 */
+					switch (p){
+						case c[j-1]:	p1 = -1;	break;
+						case c[j+1]:	p1 = 1;		break;
+						case c[j-1000]:	p1 = -1000;	break;
+						case c[j+1000]:	p1 = 1000;
+					}
+					p3 = p2 + p1;	/* p3 is on sol */
+				}
+			}
+			
+			if(p2!=0 && p3!=0){	/* connect p2 on sn2 with p3 on sol */
+				switch(p1){
+					case 1:		a[p2] = 1; break;
+					case -1:	a[p3] = 1; break;
+					case 1000:	b[p2] = 1; break;
+					case -1000:	b[p3] = 1;
+				}
+				
+				t = "c_init: connect " + p2 + " + " + p3; console.log(t);
+				solution_line(p2, p3);
+				connected = true;
+			}
+		}
+		
+		if(c_zero>0){
+			/* start snakes from all sol[*] and sn2[*] alternating */
+			k1 = sol[0]; k2 = sn2[0]; k3 = Math.max(k1, k2);
+			for(k=1; (k<=k3) && !connected; k++){
+				if(k<=k1){
+					j3     = sol[k];
+					odir   = "";
+					sn3[0] = 0;
+					snake(j3, sn3, cmax, 1);
+					
+					t = "c_init: j3=sol[" + k + "]=" + j3 + ", sn3[0]=" + sn3[0] + ", cmax=" + cmax; 
+					console.log(t);
+					
+					if(!connected){
+						for(j1=1; j1<=sn3[0] && !connected; j1++){
+							i1 = sn3[j1];
+							i2 = i1 - 1000;
+							if(c[i2]!=U && c[i2]<0){ /* connect i1 to i2 */
+								b[i2] = 1;
+								connected = true;
+								break;
+							}
+							i2 = i1 + 1000;
+							if(c[i2]!=U && c[i2]<0){ /* connect i1 to i2 */
+								b[i1] = 1;
+								connected = true;
+								break;
+							}
+							i2 = i1 - 1;
+							if(c[i2]!=U && c[i2]<0){ /* connect i1 to i2 */
+								a[i2] = 1;
+								connected = true;
+								break;
+							}
+							i2 = i1 + 1;
+							if(c[i2]!=U && c[i2]<0){ /* connect i1 to i2 */
+								a[i1] = 1;
+								connected = true;
+								break;
+							}
+						}
+						if(connected) solution_line(i1, i2);
+					}
+				}
+				
+				if((k<=k2) && !connected){
+					j3     = sn2[k];
+					odir   = "";
+					sn3[0] = 0;
+					snake(j3, sn3, cmin, -1);
+					
+					t = "c_init: j3=sn2[" + k + "]=" + j3 + ", sn3[0]=" + sn3[0] + ", cmin=" + cmin; 
+					console.log(t);
+					
+					if(!connected){
+						for(j1=1; j1<=sn3[0] && !connected; j1++){
+							i2 = sn3[j1];
+							i1 = i2 - 1000;
+							if(c[i1]>0){ /* connect i1 to i2 */
+								b[i1] = 1;
+								connected = true;
+								break;
+							}
+							i1 = i2 + 1000;
+							if(c[i1]>0){ /* connect i1 to i2 */
+								b[i2] = 1;
+								connected = true;
+								break;
+							}
+							i1 = i2 - 1;
+							if(c[i1]>0){ /* connect i1 to i2 */
+								a[i1] = 1;
+								connected = true;
+								break;
+							}
+							i1 = i2 + 1;
+							if(c[i1]>0){ /* connect i1 to i2 */
+								a[i2] = 1;
+								connected = true;
+								break;
+							}
+						}
+						if(connected) solution_line(i1, i2);
+					}
+				}
+			}
+			
+			t = "c_init: cells " + k1 + "(" + sol[k1] + ") + " + k2 + "(" + sn2[k2] + "); sol (" + sol[0] + ")=";
+			 for(i=1; i<=sol[0]; i++) t += " " + sol[i];
+			t += "\n cmax=" + cmax + ", cmin=" + cmin + ", connected=" + connected;
+			console.log(t);
+			
+			if(test) alert(t);
+		}
+	
+		while(c_zero>0){
+			k1 = k2 = 0;
+			for(i1=1000; i1<=1000*qh && c_zero>0; i1+=1000){
+				for(i2=1; i2<=qw && c_zero>0; i2++){
+					j3 = i1 + i2;
+					if(c[j3]==U || c[j3]==0) continue;	/* use only used cells */
+					odir = "";
+					sn3[0] = 0;
+					
+					if(c[j3]>0){
+						snake(j3, sn3, cmax, 1);
+						
+						t = "c_init: sn3(" + sn3[0] + ")=";
+						 for(i=1; i<=sn3[0]; i++) t += " " + sn3[i] + "(" + c[sn3[i]] + ")";
+						t += ", c_zero=" + c_zero;
+						
+						if(sn3[0]==0) continue;
+						console.log(t);
+						
+						if(!connected){
+							/* now, connect any cell of this '+'snake with a '-'cell */
+							for(i3=sn3[0]; i3>0; i3--){
+								j3 = sn3[i3];
+								j1 = c[j3];
+								k3 = c[j3+1000];
+								if(k3 !=U && k3 < 0){
+									p1 = 1;
+									k1 = j3; k2 = j3+1000;
+									b[k1] = 1;
+									connected = true;
+									break;
+								}
+								k3 = c[j3+1];
+								if(k3 !=U && k3 < 0){
+									p1 = 1;
+									k1 = j3; k2 = j3+1;
+									a[k1] = 1;
+									connected = true;
+									break;
+								}
+								k3 = c[j3-1];
+								if(k3 !=U && k3 < 0){
+									p1 = 1;
+									k1 = j3; k2 = j3-1;
+									a[k2] = 1;
+									connected = true;
+									break;
+								}
+								k3 = c[j3-1000];
+								if(k3 !=U && k3 < 0){
+									p1 = 1;
+									k1 = j3; k2 = j3-1000;
+									a[k2] = 1;
+									connected = true;
+									break;
+								}
+							}
+							if(connected) solution_line(k1, k2);
+						}
+					}
+					else if(c[j3]<0){
+						snake(j3, sn3, cmin, -1);
+						
+						t = "c_init: sn3(" + sn3[0] + ")=";
+						 for(i=1; i<=sn3[0]; i++) t += " " + sn3[i] + "(" + c[sn3[i]] + ")";
+						t += ", c_zero=" + c_zero;
+						
+						if(sn3[0]==0) continue;
+						console.log(t);
+						
+						if(!connected){
+							/* now, connect any cell of this '-'snake with a '+'cell */
+							for(i3=sn3[0]; i3>0; i3--){
+								j3 = sn3[i3];
+								j1 = c[j3];
+								k3 = c[j3+1000];
+								if(k3 > 0){
+									p1 = 1;
+									k1 = j3; k2 = j3+1000;
+									b[k1] = 1;
+									connected = true;
+									break;
+								}
+								k3 = c[j3+1];
+								if(k3 > 0){
+									p1 = 1;
+									k1 = j3; k2 = j3+1;
+									a[k1] = 1;
+									connected = true;
+									break;
+								}
+								k3 = c[j3-1];
+								if(k3 > 0){
+									p1 = 1;
+									k1 = j3; k2 = j3-1;
+									a[k2] = 1;
+									connected = true;
+									break;
+								}
+								k3 = c[j3-1000];
+								if(k3 > 0){
+									p1 = 1;
+									k1 = j3; k2 = j3-1000;
+									a[k2] = 1;
+									connected = true;
+									break;
+								}
+							}
+							if(connected) solution_line(k1, k2);
+						}
+					}
+				}	/* i2 */
+			}	/* i1 */
+			
+			if(test){
+				design_table(); display_table(); 
+				alert("while any c[+/-], connected=" + connected);
+			}
+		}
+				
+		/* normalize for coloring */
+		for(j1=1000; j1<=1000*qh; j1+=1000){
+			for(i1=0; i1<=qw; i1++)	if(c[j1+i1]!=U) c[j1+i1] = 1;
+		}
+			/* but not for the mouse and cheese 3x3 block */
+		c[1001] = c[1002] = c[1003] = 
+		c[2001] = c[2002] = 
+		c[3001] = c[3002] = c[3003] = 0;
+		j1 = 1000*qh + qw;
+		c[j1] 	   = c[j1-1] 	= c[j1-2] = 
+		c[j1-1000] = c[j1-1001] = 
+		c[j1-2000] = c[j1-2001] = c[j1-2002] = 0;
+		/*print();*/
+		
+		design_table();
+		display_table();
+	}
+	
+	/**********************************************************************************/
+	
+	function setsize(a1){
+		var t = "";
+		qw = 10 * a1;
+		qh = 7 * a1;
+		t  = "setsize(" + a1 + "); -> " + qw + ", " + qh; 
+		console.log(t);
+		if(test) alert(t);
+		init_c();
+	}
+	
+	function setsize1(a1){
+		var t;
+		qw = Number(a1);
+		t  = "setsize1(qw=" + qw + ")"; 
+		console.log(t);
+		if(test) alert(t);
+	}
+	
+	function setsize2(a1){
+		var t;
+		qh = Number(a1);
+		t  = "setsize2(qh=" + qh + ")"; 
+		console.log(t);
+		if(test) alert(t);
+	}
+	
+	function listqq(a1, a2, a3){
+		var a1, a2, a3, x1, x2, x3;
+		var x1 = Number(a1), x2 = Number(a2), x3 = Number(a3), i;
+		var text = "";
+		x2 = Math.min(x2,7);
+		if(x3>x2) x3 = x2;
+		for (i = x1; i <= x2; i++) {
+			text += '<option value="' + i +'"';
+			if (i == x3) text += ' selected="selected"';
+			text += '>' + (10*i) + '&times;' + (7*i) + '</option>';
+		};
+		document.getElementById("qq").innerHTML = text;
+		console.log("listqq(" + x1 + ", " + x2 + ", " + x3 + ");");
+		setsize(x3);
+	}
+	
+	function listqqq(){
+		var x1 = 7, x2 = 100, x3 = 25, i;
+		var t  = "listqqq();"; console.log(t);
+		var text;
+		qw = qh = 25;
+		
+		text =	'<p style="text-align:center; margin:0.5em 0 0 0;">' +
+				'<label>Breite:<div style="border: 1px;">' +
+				'<select id="qq1" name="qq1" style="border: 0;" width="5" onchange="setsize1(this.value)">10' +
+				'</select></div></label>' +
+				'<label>Höhe:<div style="border: 1px;">' +
+				'<select id="qq2" name="qq2" style="border: 0;" width="5" onchange="setsize2(this.value)">10' +
+				'</select></div></label>' +				
+			 	'<input type="submit" value="Labyrinth" onmousedown="init_c()" style="color:#FFFFFF; background-color:#0000FF; margin-top:1em;" />' + 
+				'</p>';
+		document.getElementById("td2").innerHTML = text;
+		
+		text = "";
+		for (i = x1; i <= x2; i++) {
+			text += '<option value="' + i +'"';
+			if (i == x3) text += ' selected="selected"';
+			text += '>' + i + '</option>';
+		};
+		document.getElementById("qq1").innerHTML = text;
+		document.getElementById("qq2").innerHTML = text;
+	}
+	
+	function show_solution(){
+		var i, i1, j, t = "", te;
+		t = "show_solution(); sol[1..." + sol[0] + "]:";
+		
+		i1 = 1;
+
+		/*while(i1<=sol[0]){*/
+			for(i=i1; i<=sol[0]; i++){
+				if(sol[i]>1000 & sol[i]!=finish+1){
+					j = 'c' + sol[i];
+					t += ' ' + sol[i];
+					
+					try{document.getElementById(j).style.backgroundColor = "#88FF88";}
+					catch(e){alert("show_solution: " + t + " is null.\n " + e);}
+						/*logMyErrors(e);*/
+					/*if(document.getElementById(j).style.backgroundColor != "#88FF88"){
+						i--;
+						te = "Das sind " + i + " von " + sol[0] + " Schritten des Lösungsweges. Noch mehr anzeigen?";
+						alert(te);
+					}/**/
+				}
+			}
+			console.log(t);
+			/**
+			for(i=sol[0]-1; i>0 && document.getElementById(j).style.backgroundColor != "#88FF88"; i--){j = i;}
+			if(i<sol[0]-1){
+				te = "Das sind " + i + " von " + sol[0] + " Schritten des Lösungsweges. Noch mehr anzeigen? OK klicken.";
+				alert(te);
+				i1 = i;
+			}
+			else i1 = sol[0] + 1;/**/
+	/*	}	/**/
+	}
+	
+	function hint(){
+		var i, j, t = "";
+		t = "hint(); user[" + user[0] + "]=" + user[user[0]]; console.log(t);
+		if(user[0] == 0){
+			document.getElementById("c2004").style.backgroundColor = "red";
+			return;
+		}
+		if(user[user[0]] == finish) return;
+		
+		for(i=1; i<=user[0]; i++){
+			if(user[i] != sol[i]){
+				j = 'c' + sol[i];
+				document.getElementById(j).style.backgroundColor = "red";
+				t = " hint: " + j; console.log(t);
+				return;
+			}
+		}
+		j = 'c' + sol[i];
+		document.getElementById(j).style.backgroundColor = "red";
+		t = " hint: " + j; console.log(t);
+	}
+	
+	listqq(1, Math.min(qs,40), Math.min(qs,2));
+</script>
+</body>
+</html>
