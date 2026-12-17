@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xalgol-Games</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #d9d9de;
+    --accent: #0b5cad;
+    --hover: #eef4fb;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1c1f;
+      --fg: #ececee;
+      --muted: #9a9aa1;
+      --line: #3a3b40;
+      --accent: #7db7f5;
+      --hover: #25272c;
+    }
+  }
+  body {
+    margin: 0;
+    padding: 32px 16px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  h1 {
+    text-align: center;
+    font-weight: 700;
+    margin: 0 0 28px;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 900px;
+  }
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tr:hover td { background: var(--hover); }
+  td.nr {
+    width: 2em;
+    text-align: right;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  td.name a {
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  td.name a:hover { text-decoration: underline; }
+  td.desc {
+    font-weight: 400;
+    color: var(--fg);
+  }
+  .hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<h1>xalgol-Games</h1>
+
+<table>
+  <tbody>
+    <tr>
+      <td class="nr">1</td>
+      <td class="name"><a href="https://xalgol.github.io/TTT/" title="https://xalgol.github.io/TTT/">Tic-Tac-Toe dreidimensional 4×4×4</a></td>
+      <td class="desc"></td>
+    </tr>
+    <tr>
+      <td class="nr">2</td>
+      <td class="name"><a href="https://xalgol.github.io/Connect4/" title="https://xalgol.github.io/Connect4/">Vier in einer Reihe (Connect4)</a></td>
+      <td class="desc"></td>
+    </tr>
+    <tr>
+      <td class="nr">3</td>
+      <td class="name"><a href="https://xalgol.github.io/Kayles/" title="https://xalgol.github.io/Kayles/">Kayles (Kegelreihe)</a></td>
+      <td class="desc"></td>
+    </tr>
+	<tr>
+      <td class="nr">4</td>
+      <td class="name"><a href="https://xalgol.github.io/Labyrinth" title="https://xalgol.github.io/Labyrinth">Labyrinth (Müsliweg)</a></td>
+      <td class="desc"></td>
+    </tr>
+    <tr>
+      <td class="nr">5</td>
+      <td class="name"><a href="https://xalgol.github.io/Zahlenquadrat" title="https://xalgol.github.io/Zahlenquadrat">Zahlenquadrat</a></td>
+      <td class="desc"></td>
+    </tr>
+    <tr>
+      <td class="nr">6</td>
+      <td class="name"><a href="https://xalgol.github.io/Zahl_erraten/" title="https://xalgol.github.io/Zahl_erraten/">Gedachte Zahl erraten lassen</a></td>
+      <td class="desc"></td>
+    </tr>
+    <tr>
+      <td class="nr">7</td>
+      <td class="name"><a href="https://xalgol.github.io/Farbenwuerfel/" title="https://xalgol.github.io/Farbenwuerfel/">Farbenwürfel-Liste zum Ausdrucken</a></td>
+      <td class="desc"></td>
+    </tr>
+  </tbody>
+</table>
+
+<p class="hint">Nummer eintippen oder Namen anklicken</p>
+
+<script>
+  // Aufruf per Tastendruck: Ziffer 1–7 öffnet den entsprechenden Link
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    var rows = document.querySelectorAll("tbody tr");
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= rows.length) {
+      var a = rows[n - 1].querySelector("td.name a");
+      if (a) window.location.href = a.href;
+    }
+  });
+</script>
+
+</body>
+</html>
