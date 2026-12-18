@@ -84,6 +84,8 @@
 		font-family: 	 Helvetica, Century Gothic, Arial, sans-serif;
 		font-weight:	 bold;
 		}
+	.pfeil { background-color:#0000FF; border:1px solid #0000FF; height:35px; padding:2px 8px; cursor:pointer; }
+	.pfeil img { height:26px; width:auto; display:block; }
 	</style>
 	</head>
 <body>
@@ -112,17 +114,17 @@
 			  vertical-align:center; margin-left:18px; padding:0;">
 		<tr>
 		<td></td>
-		<td><input type="submit" value="&#x2BC5" onmousedown="move(-1000)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>
+		<td><button type="button" class="pfeil" onmousedown="move(-1000)" title="hoch"><img src="images/up.jpg" alt="hoch" /></button></td>
 		<td></td>
 		</tr>
 		<tr>
-		<td><input type="submit" value="&#x2BC7" onmousedown="move(-1)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>		
+		<td><button type="button" class="pfeil" onmousedown="move(-1)" title="links"><img src="images/left.jpg" alt="links" /></button></td>		
 		<td></td>
-		<td><input type="submit" value="&#x2BC8" onmousedown="move(1)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>
+		<td><button type="button" class="pfeil" onmousedown="move(1)" title="rechts"><img src="images/right.jpg" alt="rechts" /></button></td>
 		</tr>
 		<tr>
 		<td></td>
-		<td><input type="submit" value="&#x2BC6" onmousedown="move(1000)" style="color:#FFFFFF; background-color:#0000FF; height:35px; font-size:20px;" /></td>
+		<td><button type="button" class="pfeil" onmousedown="move(1000)" title="runter"><img src="images/down.jpg" alt="runter" /></button></td>
 		<td></td>
 		</tr>
 		</table>
